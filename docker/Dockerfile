@@ -10,6 +10,11 @@
 # host directory) or the state is lost when the container is replaced.
 FROM debian:bookworm-slim
 
+# The relay verifies outbound HTTPS (including WebDAV) inside the container.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
 # A numeric user keeps the image free of account databases; the data and home
 # directories are owned by it so the volume inherits the right ownership.
 RUN mkdir -p /app/web /data /home/motty \
@@ -19,6 +24,8 @@ COPY docker/motty-relay /app/motty-relay
 COPY web/ /app/web/
 
 USER 1000:1000
+# Fail the build if the relay user cannot read any system roots.
+RUN grep -q 'BEGIN CERTIFICATE' /etc/ssl/certs/ca-certificates.crt
 ENV HOME=/home/motty
 ENV SHELL=/bin/sh
 VOLUME ["/data"]
